@@ -1,9 +1,25 @@
 {
   "schemaVersion": 1,
   "players": {
+    "26100000180": {
+      "primary": true,
+      "primaryHash": "2a40a032ecdc"
+    },
     "26100000221": {
       "primary": true,
-      "primaryHash": "c06fca610c0c"
+      "primaryHash": "d008eeeb0504"
+    },
+    "26100000281": {
+      "primary": true,
+      "primaryHash": "6581a40cf2a8"
+    },
+    "26100000726": {
+      "primary": true,
+      "primaryHash": "19601682c1bd"
+    },
+    "26110000040": {
+      "primary": true,
+      "primaryHash": "45c56bb6d231"
     },
     "26110007219": {
       "primary": true,
