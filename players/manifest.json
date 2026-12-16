@@ -1,4 +1,57 @@
 {
   "schemaVersion": 1,
-  "players": {}
+  "players": {
+    "26120006259": {
+      "primary": true,
+      "primaryHash": "ef68a63ba266"
+    },
+    "26130007120": {
+      "primary": true,
+      "primaryHash": "941aab56ac3e"
+    },
+    "26130007281": {
+      "primary": true,
+      "primaryHash": "0e8491295061"
+    },
+    "26160008821": {
+      "primary": true,
+      "primaryHash": "5c59e03c1dc2"
+    },
+    "26160008851": {
+      "primary": true,
+      "primaryHash": "256eed02b5d5"
+    },
+    "26160008881": {
+      "primary": true,
+      "primaryHash": "e919e5ea80fe"
+    },
+    "26160008932": {
+      "primary": true,
+      "primaryHash": "22da1d46e934"
+    },
+    "26160008962": {
+      "primary": true,
+      "primaryHash": "bd23644e291a"
+    },
+    "26160008972": {
+      "primary": true,
+      "primaryHash": "574c4db64369"
+    },
+    "26160009054": {
+      "primary": true,
+      "primaryHash": "3b721609a475"
+    },
+    "26300009060": {
+      "primary": true,
+      "primaryHash": "45666810fb88"
+    },
+    "26401008809": {
+      "primary": true,
+      "primaryHash": "d17799670347"
+    },
+    "26401009022": {
+      "primary": true,
+      "primaryHash": "a021342014e1"
+    }
+  }
 }
