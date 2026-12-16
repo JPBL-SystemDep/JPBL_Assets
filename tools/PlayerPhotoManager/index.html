@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JPBL 選手名鑑写真 登録支援ツール</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="app-header-inner">
+      <div>
+        <p class="eyebrow">JPBL PLUS / ADMIN TOOL</p>
+        <h1>選手名鑑写真 登録支援ツール</h1>
+      </div>
+      <div class="header-actions">
+        <span id="data-status-badge" class="status-badge">読み込み中…</span>
+        <button id="toggle-settings-btn" type="button" class="btn secondary" aria-expanded="false" aria-controls="settings-panel">接続設定</button>
+        <button id="reload-data-btn" type="button" class="btn secondary">再読み込み</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <section id="settings-panel" class="panel settings-panel" hidden aria-label="データ接続設定">
+      <h2>データ接続設定</h2>
+      <p class="help-text">公開済みの <code>JPBL_Data</code>（選手インデックス）および <code>JPBL_Assets</code>（写真マニフェスト）のベースURLを指定します。認証トークン等は一切扱いません。</p>
+      <form id="settings-form" class="settings-grid">
+        <label>
+          <span>JPBL_Data ベースURL</span>
+          <input id="data-base-url-input" type="url" required placeholder="https://jpbl-systemdep.github.io/JPBL_Data/">
+        </label>
+        <label>
+          <span>JPBL_Assets ベースURL</span>
+          <input id="assets-base-url-input" type="url" required placeholder="https://jpbl-systemdep.github.io/JPBL_Assets/">
+        </label>
+        <div class="settings-buttons">
+          <button type="submit" class="btn primary">保存して再読み込み</button>
+          <button id="reset-settings-btn" type="button" class="btn secondary">既定値に戻す</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="panel notice-panel" aria-label="画像利用および権利に関する注意事項">
+      <h2>画像登録前の注意事項（権利・利用条件）</h2>
+      <ul>
+        <li>公開・配布に必要な権利を有する画像のみを登録してください。</li>
+        <li>第三者の著作物を使用する場合は、あらかじめその利用条件・ライセンスを確認してください。</li>
+        <li>ゲーム内の画像やスクリーンショット等を無条件に再配布できるわけではありません。</li>
+        <li>AI生成画像を使用する場合も、生成サービスの利用条件や第三者の権利（肖像・商標・著作権等）に十分注意してください。</li>
+        <li>本ツールは画像のトリミング・変換・命名・ZIP作成をブラウザ内で補助するものであり、画像の公開許可を与えるものではありません。</li>
+        <li>本ツールで加工・出力しただけでは公開画像は変更されません。出力した ZIP を展開し、管理者が手動で <code>JPBL_Assets</code> へ配置してください。</li>
+      </ul>
+    </section>
+
+    <div id="global-alert" class="alert-banner" hidden role="alert"></div>
+
+    <div class="workspace-grid">
+      <!-- 1. 選手検索 -->
+      <section class="panel search-pane" aria-labelledby="search-heading">
+        <div class="pane-head">
+          <h2 id="search-heading">1. 選手を検索・選択</h2>
+          <span id="player-count-meta" class="meta-text">0件</span>
+        </div>
+
+        <div class="search-controls">
+          <label class="field">
+            <span>選手名・別名・個人番号</span>
+            <input id="search-query" type="search" placeholder="例: 佐藤 / 00123" autocomplete="off">
+          </label>
+          <div class="search-filters-row">
+            <label class="field">
+              <span>所属球団</span>
+              <select id="filter-team">
+                <option value="">すべての球団</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>公開写真</span>
+              <select id="filter-photo-status">
+                <option value="all">すべて</option>
+                <option value="none">写真なし</option>
+                <option value="has">写真あり</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <div id="search-error" class="inline-error" hidden role="alert"></div>
+        <div id="player-list" class="player-list" role="listbox" aria-label="選手一覧">
+          <p class="empty-state">選手インデックスを読み込んでいます…</p>
+        </div>
+      </section>
+
+      <!-- 2. 画像取り込み・加工 -->
+      <section class="panel editor-pane" aria-labelledby="editor-heading">
+        <div class="pane-head">
+          <h2 id="editor-heading">2. 画像取り込み・正方形加工</h2>
+          <span class="meta-text">出力: 500 × 500px WebP</span>
+        </div>
+
+        <div id="selected-player-banner" class="selected-player-banner is-empty">
+          左の一覧から対象選手を選択してください（個人番号は自動設定されます）。
+        </div>
+
+        <div id="editor-body" class="editor-body">
+          <div class="slot-selector" role="radiogroup" aria-label="画像種別">
+            <label class="slot-option">
+              <input type="radio" name="photo-slot" value="primary" checked>
+              <span><strong>Primary</strong><small>一覧・詳細の既定写真</small></span>
+            </label>
+            <label class="slot-option">
+              <input type="radio" name="photo-slot" value="secondary">
+              <span><strong>Secondary</strong><small>詳細ページの2枚目</small></span>
+            </label>
+          </div>
+
+          <div id="slot-warnings" class="slot-warnings" hidden></div>
+
+          <div id="drop-zone" class="drop-zone" tabindex="0" role="button" aria-label="画像ファイルを選択またはドラッグ＆ドロップ">
+            <input id="file-input" type="file" accept="image/*" hidden>
+            <p class="drop-zone-title">画像ファイルをここへドラッグ＆ドロップ</p>
+            <p class="drop-zone-sub">またはクリックしてファイルを選択（PNG / JPEG / WebP 等）</p>
+            <p id="source-file-meta" class="source-file-meta" hidden></p>
+          </div>
+
+          <div class="cropper-area">
+            <div class="canvas-stage-wrap">
+              <canvas id="crop-canvas" width="500" height="500" aria-label="正方形トリミングプレビュー"></canvas>
+              <div id="crop-guide" class="crop-guide" aria-hidden="true"></div>
+            </div>
+
+            <div class="crop-controls">
+              <label class="range-field">
+                <span>拡大・縮小 <strong id="zoom-value">100%</strong></span>
+                <input id="zoom-slider" type="range" min="100" max="400" value="100" step="1" disabled>
+              </label>
+
+              <label class="range-field">
+                <span>WebP 画質 <strong id="quality-value">85%</strong></span>
+                <input id="quality-slider" type="range" min="50" max="98" value="85" step="1" disabled>
+              </label>
+
+              <div class="crop-action-row">
+                <button id="fit-image-btn" type="button" class="btn secondary" disabled>位置・倍率をリセット</button>
+                <label class="inline-check">
+                  <input id="toggle-guide-check" type="checkbox" checked>
+                  <span>ガイド枠を表示</span>
+                </label>
+              </div>
+
+              <div class="output-summary">
+                <dl>
+                  <div><dt>出力先パス</dt><dd id="output-path-preview" class="mono">—</dd></div>
+                  <div><dt>出力寸法 / 形式</dt><dd id="output-format-preview">500 × 500 px / WebP</dd></div>
+                  <div><dt>出力ファイル容量</dt><dd id="output-size-preview">—</dd></div>
+                </dl>
+              </div>
+
+              <div id="editor-error" class="inline-error" hidden role="alert"></div>
+
+              <button id="add-queue-btn" type="button" class="btn primary full-width" disabled>登録待ちキューへ追加</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- 3. 登録待ちキュー & ZIP出力 -->
+    <section class="panel queue-pane" aria-labelledby="queue-heading">
+      <div class="pane-head queue-head">
+        <div>
+          <h2 id="queue-heading">3. 登録待ちキュー・ZIPエクスポート</h2>
+          <p id="queue-summary" class="meta-text">登録待ち: 0件（合計 0 KB）</p>
+        </div>
+        <div class="queue-actions">
+          <button id="clear-queue-btn" type="button" class="btn secondary" disabled>すべてクリア</button>
+          <button id="export-zip-btn" type="button" class="btn primary" disabled>ZIPをエクスポート</button>
+        </div>
+      </div>
+
+      <p class="help-text">ZIP には <code>players/primary/{playerId}.webp</code> および <code>players/secondary/{playerId}.webp</code> のみを含めます（<code>manifest.json</code> は含めず、<code>JPBL_Assets</code> 側の GitHub Actions で自動生成します）。</p>
+
+      <div id="queue-list" class="queue-list">
+        <p class="empty-state">登録待ちの画像はありません。選手を選択して画像を加工し、「登録待ちキューへ追加」を押してください。</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <p>JPBL Plus — 選手名鑑写真 登録支援ツール（クライアント完結・手動配置運用）</p>
+  </footer>
+
+  <script src="./zip.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
