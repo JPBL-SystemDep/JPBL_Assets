@@ -1,0 +1,57 @@
+name: Generate Player Photo Manifest
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'players/primary/**'
+      - 'players/secondary/**'
+      - 'scripts/generate-player-photo-manifest.mjs'
+  pull_request:
+    paths:
+      - 'players/**'
+      - 'scripts/generate-player-photo-manifest.mjs'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: player-photo-manifest-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  generate-manifest:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Validate photos on pull request
+        if: github.event_name == 'pull_request'
+        run: node scripts/generate-player-photo-manifest.mjs --validate-only
+
+      - name: Validate photos and generate manifest
+        if: github.event_name != 'pull_request'
+        run: node scripts/generate-player-photo-manifest.mjs
+
+      - name: Commit updated manifest if changed
+        if: github.event_name != 'pull_request'
+        run: |
+          if git diff --quiet -- players/manifest.json && [ -z "$(git ls-files --others --exclude-standard -- players/manifest.json)" ]; then
+            echo "No changes to players/manifest.json"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add players/manifest.json
+          git commit -m "chore(players): update player photo manifest"
+          git push
